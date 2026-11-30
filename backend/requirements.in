@@ -2,7 +2,7 @@
 # this file and requirements-vcs.txt: edit here, then run ./compile-requirements.sh
 
 # NKZ Platform SDK (OrionClient, SyncOrionClient, inject_fiware_headers)
-nkz-platform-sdk>=0.23.0,<1.0.0
+nkz-platform-sdk>=0.24.0,<1.0.0
 
 # FastAPI + ASGI
 fastapi[standard]>=0.110.0
