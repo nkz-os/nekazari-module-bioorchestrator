@@ -1510,9 +1510,9 @@ neo4j==6.4.1 \
     --hash=sha256:f56a281c74355522fc2642df8919bec450115431531b8f3f6fe1cc17acb57a27 \
     --hash=sha256:fac99b7cb9679b93ef97dc23f22a3f0e7c3feb2db223eddfd2521f27005cfeaf
     # via -r requirements.in
-nkz-platform-sdk==0.23.0 \
-    --hash=sha256:5942d2b15869ceb5881d9d4d0bfbe46fadb67f4cac51acebf5179996dc82599c \
-    --hash=sha256:c760cc4cc5b393dcd26c7ec67eb64d862f059f568c29f072c29aeac8104c0086
+nkz-platform-sdk==0.24.0 \
+    --hash=sha256:371b4b187a5d71ce290281c9e3f63c90fbc4316fcbd04a679546ca89bf71ae9d \
+    --hash=sha256:91811228c55918bf4d64d546d84160693626b4b6dac008ffb6bdbb811476ed8d
     # via -r requirements.in
 numpy==2.5.5 \
     --hash=sha256:08f1b9abf1707fa89c125aaa17e78389c063fb20ce37a141b47821e996f4a1db \
