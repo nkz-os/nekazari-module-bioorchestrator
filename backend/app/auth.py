@@ -46,6 +46,7 @@ SKIP_AUTH_PREFIXES: dict[str, set[str]] = {
     "/api/graph/species": {"GET"},
     "/api/graph/phenology-params": {"GET"},
     "/api/graph/phenology-stages": {"GET"},
+    "/api/graph/crop-coefficient-curve": {"GET"},
     "/api/graph/action-rules": {"GET"},
     "/api/graph/heat-tolerance": {"GET"},
     "/api/graph/nutrient-profile": {"GET"},

@@ -234,6 +234,126 @@ crops:
           printed 0.70-0.90 with no footnote. ASSUMPTION: 0.70, a crop left to ripen with less irrigation
           in the late season (FAO-56: crops irrigated frequently until harvested fresh have a high Kc end).
 
+# Rows for the daily crop coefficient of a growing crop (app/services/crop_coefficient.py), besides
+# `crops` above; the planning calculation does not read them. One entry per species and sowing season.
+# Read from the page above on 2026-12-16. `analogue_of`: FAO-56 prints no row for this crop and
+# season, so the stage lengths are those of the named crop. That is our ASSUMPTION, served as such
+# with low confidence. Kc is always the crop's own Table 12 row, or its group's when it has none.
+seasonal_rows:
+  - eppo: VICFX  # broad and field beans
+    season: autumn
+    lengths_days: {initial: 90, development: 45, mid_season: 40, late_season: 60}
+    kc: {ini: 0.5, mid: 1.15, end: 0.3}
+    source:
+      stage_lengths: {table: 11, row: "Faba bean, broad bean - dry", plant_date: "Nov", region: "Europe", rule: first_row, url: "https://www.fao.org/4/x0490e/x0490e0b.htm"}
+      kc: {table: 12, row: "Fababean (broad bean) - Dry/Seed", ini_row: "Fababean (broad bean) - Dry/Seed", url: "https://www.fao.org/4/x0490e/x0490e0b.htm"}
+  - eppo: PIBSX  # field peas
+    season: autumn
+    analogue_of: VICFX
+    lengths_days: {initial: 90, development: 45, mid_season: 40, late_season: 60}
+    kc: {ini: 0.4, mid: 1.15, end: 0.3}
+    source:
+      stage_lengths: {table: 11, row: "Faba bean, broad bean - dry", plant_date: "Nov", region: "Europe", rule: first_row, url: "https://www.fao.org/4/x0490e/x0490e0b.htm"}
+      kc: {table: 12, row: "Peas - Dry/Seed", ini_row: "e. Legumes (Leguminosae)", url: "https://www.fao.org/4/x0490e/x0490e0b.htm"}
+  - eppo: VICSA  # common vetch
+    season: autumn
+    analogue_of: VICFX
+    lengths_days: {initial: 90, development: 45, mid_season: 40, late_season: 60}
+    kc: {ini: 0.4, mid: 1.15, end: 0.55}
+    source:
+      stage_lengths: {table: 11, row: "Faba bean, broad bean - dry", plant_date: "Nov", region: "Europe", rule: first_row, url: "https://www.fao.org/4/x0490e/x0490e0b.htm"}
+      kc: {table: 12, row: "e. Legumes (Leguminosae)", ini_row: "e. Legumes (Leguminosae)", url: "https://www.fao.org/4/x0490e/x0490e0b.htm"}
+  - eppo: VICSA  # common vetch
+    season: spring
+    analogue_of: PIBSX
+    lengths_days: {initial: 20, development: 30, mid_season: 35, late_season: 15}
+    kc: {ini: 0.4, mid: 1.15, end: 0.55}
+    source:
+      stage_lengths: {table: 11, row: "Peas", plant_date: "Mar/Apr", region: "Mediterranean", rule: first_row, url: "https://www.fao.org/4/x0490e/x0490e0b.htm"}
+      kc: {table: 12, row: "e. Legumes (Leguminosae)", ini_row: "e. Legumes (Leguminosae)", url: "https://www.fao.org/4/x0490e/x0490e0b.htm"}
+  - eppo: LTHSA  # grass pea
+    season: autumn
+    analogue_of: VICFX
+    lengths_days: {initial: 90, development: 45, mid_season: 40, late_season: 60}
+    kc: {ini: 0.4, mid: 1.15, end: 0.55}
+    source:
+      stage_lengths: {table: 11, row: "Faba bean, broad bean - dry", plant_date: "Nov", region: "Europe", rule: first_row, url: "https://www.fao.org/4/x0490e/x0490e0b.htm"}
+      kc: {table: 12, row: "e. Legumes (Leguminosae)", ini_row: "e. Legumes (Leguminosae)", url: "https://www.fao.org/4/x0490e/x0490e0b.htm"}
+  - eppo: LTHSA  # grass pea
+    season: spring
+    analogue_of: PIBSX
+    lengths_days: {initial: 20, development: 30, mid_season: 35, late_season: 15}
+    kc: {ini: 0.4, mid: 1.15, end: 0.55}
+    source:
+      stage_lengths: {table: 11, row: "Peas", plant_date: "Mar/Apr", region: "Mediterranean", rule: first_row, url: "https://www.fao.org/4/x0490e/x0490e0b.htm"}
+      kc: {table: 12, row: "e. Legumes (Leguminosae)", ini_row: "e. Legumes (Leguminosae)", url: "https://www.fao.org/4/x0490e/x0490e0b.htm"}
+  - eppo: LENCU  # lentil
+    season: autumn
+    lengths_days: {initial: 25, development: 35, mid_season: 70, late_season: 40}
+    kc: {ini: 0.4, mid: 1.1, end: 0.3}
+    source:
+      stage_lengths: {table: 11, row: "Lentil", plant_date: "Oct/Nov", region: "Arid Region", rule: first_row, url: "https://www.fao.org/4/x0490e/x0490e0b.htm"}
+      kc: {table: 12, row: "Lentil", ini_row: "e. Legumes (Leguminosae)", url: "https://www.fao.org/4/x0490e/x0490e0b.htm"}
+  - eppo: LENCU  # lentil
+    season: spring
+    lengths_days: {initial: 20, development: 30, mid_season: 60, late_season: 40}
+    kc: {ini: 0.4, mid: 1.1, end: 0.3}
+    source:
+      stage_lengths: {table: 11, row: "Lentil", plant_date: "April", region: "Europe", rule: first_row, url: "https://www.fao.org/4/x0490e/x0490e0b.htm"}
+      kc: {table: 12, row: "Lentil", ini_row: "e. Legumes (Leguminosae)", url: "https://www.fao.org/4/x0490e/x0490e0b.htm"}
+  - eppo: CIEAR  # chickpea
+    season: autumn
+    analogue_of: LENCU
+    lengths_days: {initial: 25, development: 35, mid_season: 70, late_season: 40}
+    kc: {ini: 0.4, mid: 1.0, end: 0.35}
+    source:
+      stage_lengths: {table: 11, row: "Lentil", plant_date: "Oct/Nov", region: "Arid Region", rule: first_row, url: "https://www.fao.org/4/x0490e/x0490e0b.htm"}
+      kc: {table: 12, row: "Chick pea", ini_row: "e. Legumes (Leguminosae)", url: "https://www.fao.org/4/x0490e/x0490e0b.htm"}
+  - eppo: CIEAR  # chickpea
+    season: spring
+    analogue_of: LENCU
+    lengths_days: {initial: 20, development: 30, mid_season: 60, late_season: 40}
+    kc: {ini: 0.4, mid: 1.0, end: 0.35}
+    source:
+      stage_lengths: {table: 11, row: "Lentil", plant_date: "April", region: "Europe", rule: first_row, url: "https://www.fao.org/4/x0490e/x0490e0b.htm"}
+      kc: {table: 12, row: "Chick pea", ini_row: "e. Legumes (Leguminosae)", url: "https://www.fao.org/4/x0490e/x0490e0b.htm"}
+  - eppo: LIUUT  # flax
+    season: autumn
+    lengths_days: {initial: 30, development: 40, mid_season: 100, late_season: 50}
+    kc: {ini: 0.35, mid: 1.1, end: 0.25}
+    source:
+      stage_lengths: {table: 11, row: "Flax", plant_date: "October", region: "Arizona", rule: first_row, url: "https://www.fao.org/4/x0490e/x0490e0b.htm"}
+      kc: {table: 12, row: "Flax", ini_row: "g. Fibre Crops", url: "https://www.fao.org/4/x0490e/x0490e0b.htm"}
+  - eppo: LIUUT  # flax
+    season: spring
+    lengths_days: {initial: 25, development: 35, mid_season: 50, late_season: 40}
+    kc: {ini: 0.35, mid: 1.1, end: 0.25}
+    source:
+      stage_lengths: {table: 11, row: "Flax", plant_date: "April", region: "Europe", rule: first_row, url: "https://www.fao.org/4/x0490e/x0490e0b.htm"}
+      kc: {table: 12, row: "Flax", ini_row: "g. Fibre Crops", url: "https://www.fao.org/4/x0490e/x0490e0b.htm"}
+  - eppo: AVESA  # oat
+    season: autumn
+    lengths_days: {initial: 40, development: 60, mid_season: 60, late_season: 40}
+    kc: {ini: 0.3, mid: 1.15, end: 0.25}
+    source:
+      stage_lengths: {table: 11, row: "Barley/Oats/Wheat", plant_date: "Nov", region: "", rule: first_row, url: "https://www.fao.org/4/x0490e/x0490e0b.htm"}
+      kc: {table: 12, row: "Oats", ini_row: "i. Cereals", url: "https://www.fao.org/4/x0490e/x0490e0b.htm"}
+  - eppo: AVESA  # oat
+    season: spring
+    lengths_days: {initial: 20, development: 25, mid_season: 60, late_season: 30}
+    kc: {ini: 0.3, mid: 1.15, end: 0.25}
+    source:
+      stage_lengths: {table: 11, row: "Barley/Oats/Wheat", plant_date: "March/Apr", region: "35-45 °L", rule: first_row, url: "https://www.fao.org/4/x0490e/x0490e0b.htm"}
+      kc: {table: 12, row: "Oats", ini_row: "i. Cereals", url: "https://www.fao.org/4/x0490e/x0490e0b.htm"}
+  - eppo: TTLSS  # triticale
+    season: autumn
+    analogue_of: TRZAX
+    lengths_days: {initial: 30, development: 140, mid_season: 40, late_season: 30}
+    kc: {ini: 0.7, mid: 1.15, end: 0.25}
+    source:
+      stage_lengths: {table: 11, row: "Winter Wheat", plant_date: "November", region: "Mediterranean", rule: first_row, url: "https://www.fao.org/4/x0490e/x0490e0b.htm"}
+      kc: {table: 12, row: "Winter Wheat - with non-frozen soils", ini_row: "Winter Wheat - with non-frozen soils", url: "https://www.fao.org/4/x0490e/x0490e0b.htm"}
+
 # Effective rainfall: USDA Soil Conservation Service method, 10-day form used by FAO CROPWAT 8.0.
 #   Pdec <= break_mm : Pe = Pdec * (ref_mm - low_slope * Pdec) / ref_mm
 #   Pdec >  break_mm : Pe = offset_mm + high_slope * Pdec

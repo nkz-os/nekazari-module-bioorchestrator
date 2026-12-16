@@ -102,6 +102,9 @@ class CropCalendar:
     model_version: str
     calibration: dict
     sources: tuple[dict, ...]
+    # Ground cover of 10 % and 98 % of the maximum, as the library computes them.
+    canopy_10pct: float | None = None
+    max_canopy: float | None = None
 
 
 def daily_gdd_m3(tmin: float, tmax: float, tbase: float, tupp: float) -> float:
@@ -110,6 +113,15 @@ def daily_gdd_m3(tmin: float, tmax: float, tbase: float, tupp: float) -> float:
     hi = min(max(tmax, tbase), tupp)
     lo = min(tmin, tupp)
     return max((hi + lo) / 2.0, tbase) - tbase
+
+
+def _canopy_milestones(crop: Any) -> dict[str, float]:
+    """GDD of 10 % ground cover and of maximum canopy: the formulas of aquacrop's
+    ``compute_crop_calendar``, which only fills them in while a simulation runs."""
+    start = round(crop.Emergence + math.log(0.1 / crop.CC0) / crop.CGC)
+    full = round(crop.Emergence + math.log(
+        (0.25 * crop.CCx * crop.CCx / crop.CC0) / (crop.CCx - 0.98 * crop.CCx)) / crop.CGC)
+    return {"canopy_10pct": float(start), "max_canopy": float(full)}
 
 
 @functools.lru_cache(maxsize=64)
@@ -142,7 +154,8 @@ def _calendar(crop_slug: str, region: tuple | None, irrigation: str) -> CropCale
         tbase=float(crop.Tbase), tupp=float(crop.Tupp), emergence=float(crop.Emergence),
         hi_start=float(crop.HIstart), flowering=float(crop.Flowering),
         senescence=float(crop.Senescence), maturity=float(crop.Maturity),
-        model_version=version, calibration=calibration, sources=tuple(sources))
+        model_version=version, calibration=calibration, sources=tuple(sources),
+        **_canopy_milestones(crop))
 
 
 def effective_calendar(crop_slug: str, *, lat: float | None = None, lon: float | None = None,
