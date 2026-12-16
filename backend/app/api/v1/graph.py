@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+from datetime import date
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
@@ -22,6 +23,7 @@ from app.core.dependencies import (
 )
 from app.graph.dao import GraphDAO
 from app.services.crop_calendar import cereal_slugs, cereal_stage_response
+from app.services.crop_coefficient import crop_coefficient_curve
 from app.services.sim_errors import SimulationError
 from app.services.sim_jobs import SimJobs, shared_sim_jobs
 from app.species_registry import get_species_info, resolve_species
@@ -240,6 +242,30 @@ async def phenology_stages(
     dao = GraphDAO(driver)
     stages = await dao.get_phenology_stages(species)
     return {"species": species, "stages": stages}
+
+
+@router.get("/crop-coefficient-curve")
+async def crop_coefficient_curve_route(
+    species: Annotated[str, Query(description="Species name, scientific name or EPPO code")],
+    sowing: Annotated[date | None, Query(description="Sowing date (YYYY-MM-DD): picks the season's row.")] = None,
+    lat: float | None = Query(default=None, ge=-90, le=90),
+    lon: float | None = Query(default=None, ge=-180, le=180),
+    irrigation: Literal["rainfed", "irrigated"] = Query(default="rainfed"),
+):
+    """The season's Kc as the vertices of a piecewise line, by days and, for cereals, by degree days.
+
+    Interpolate linearly between points and hold the first and last value outside them. The
+    ``thermal`` points are only valid for degree days with the same base, cutoff and method.
+    ``available: false`` comes with a ``reason``: ``unknown_species``, ``perennial``,
+    ``no_stage_lengths`` or ``sowing_unknown``; there is no default value.
+    """
+    if (lat is None) != (lon is None):
+        raise HTTPException(status_code=422, detail="lat and lon must be given together.")
+    try:
+        return crop_coefficient_curve(species.strip(), sowing, lat=lat, lon=lon, irrigation=irrigation)
+    except (OSError, ValueError) as e:
+        logger.exception("crop_coefficient_table_invalid species=%s", species)
+        raise HTTPException(status_code=503, detail="Crop coefficient table unavailable") from e
 
 
 @router.get("/action-rules")
