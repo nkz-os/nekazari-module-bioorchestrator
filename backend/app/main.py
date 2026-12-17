@@ -66,8 +66,11 @@ _BG_TASKS: set = set()
 logger = logging.getLogger(__name__)
 
 
+CATALOG_HEAL_MINUTES = 60
+
+
 async def _ensure_catalog_subscription():
-    """Ensure the AgriCrop subscription exists in the canonical catalog tenant.
+    """Ensure the AgriCrop subscription in the canonical catalog tenant, now and every hour.
 
     Uses SubscriptionRegistrar (idempotent by description). The catalog lives in
     tenant `settings.catalog_tenant` ("shared"); a subscription in any other
@@ -90,6 +93,8 @@ async def _ensure_catalog_subscription():
         print(f"[bioorchestrator] catalog subscription ensured: {result}")
     except Exception as exc:  # noqa: BLE001
         print(f"[bioorchestrator] WARNING: subscription setup failed: {exc}")
+    # The broker may not be up yet at startup, and it never resumes a paused subscription.
+    await registrar.periodic_heal([settings.catalog_tenant], CATALOG_HEAL_MINUTES)
 
 
 async def _reconcile_catalog() -> int:
