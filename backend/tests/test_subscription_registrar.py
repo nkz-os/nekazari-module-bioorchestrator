@@ -27,3 +27,12 @@ async def test_registrar_owns_receiver_auth_header(monkeypatch):
     assert kwargs["internal_secret"] == "s3cr3t"
     assert kwargs["derived_tokens"] is True
     assert "notification_headers" not in kwargs
+
+
+@pytest.mark.asyncio
+async def test_catalog_subscription_is_healed_when_the_broker_is_down_at_startup():
+    fake_registrar = AsyncMock()
+    fake_registrar.ensure_all.side_effect = ConnectionError("broker not up yet")
+    with patch("app.main.SubscriptionRegistrar", return_value=fake_registrar):
+        await _ensure_catalog_subscription()
+    fake_registrar.periodic_heal.assert_awaited_once_with(["shared"], 60)
