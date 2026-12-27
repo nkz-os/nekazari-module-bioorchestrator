@@ -2754,6 +2754,7 @@ class GraphDAO:
 
         from app.graph.crop_plan import build_segment_entity, sanity_warnings
         parcel_id = _plan_parcel_urn(parcel_id)
+        _check_season(season)
         client = OrionClient(tenant_id=tenant_id)
         ids, warnings = [], []
         warnings.extend(sanity_warnings(segments))
@@ -2831,6 +2832,7 @@ class GraphDAO:
 
         from app.graph.crop_plan import segment_urn
         parcel_id = _plan_parcel_urn(parcel_id)
+        _check_season(season)
         target_id = segment_urn(tenant_id, parcel_id, season, int(seq))
         _date = {"type": "Property", "value": {"@type": "Date", "@value": planting_date}}
         client = OrionClient(tenant_id=tenant_id)
@@ -4244,6 +4246,18 @@ def _plan_parcel_urn(parcel_id: str) -> str:
     if not urn or not PARCEL_URN_RE.fullmatch(urn):
         raise HTTPException(status_code=422, detail="invalid parcel id")
     return urn
+
+
+# The season is part of the segment id, which goes into an Orion path, and of a ``q`` filter.
+_SEASON_RE = re.compile(r"[A-Za-z0-9_-]{1,32}")
+
+
+def _check_season(season: str | int) -> None:
+    """422 for a season that is not a plain campaign id (``2026``, ``2025-2026``)."""
+    from fastapi import HTTPException
+
+    if not isinstance(season, (str, int)) or not _SEASON_RE.fullmatch(str(season)):
+        raise HTTPException(status_code=422, detail="invalid season")
 
 
 async def _require_stored_parcel(client: OrionClient, parcel_urn: str) -> None:

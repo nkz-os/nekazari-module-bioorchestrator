@@ -272,12 +272,12 @@ PARCEL = "urn:ngsi-ld:AgriParcel:acmefarm:p-1"
 SEGMENTS = [{"crop": "Zea mays", "role": "main_crop"}]
 
 
-async def _create(d, parcel_id):
-    return await d.create_crop_plan(parcel_id, "2026", SEGMENTS, "acmefarm")
+async def _create(d, parcel_id, season="2026"):
+    return await d.create_crop_plan(parcel_id, season, SEGMENTS, "acmefarm")
 
 
-async def _advance(d, parcel_id):
-    return await d.advance_segment(parcel_id, "2026", 0, "2026-04-15", "acmefarm")
+async def _advance(d, parcel_id, season="2026"):
+    return await d.advance_segment(parcel_id, season, 0, "2026-04-15", "acmefarm")
 
 
 def _status_error(code):
@@ -337,3 +337,26 @@ async def test_plan_writes_accept_a_parcel(dao, write, stored, parcel_id):
     await write(d, parcel_id)
     assert fake.read == [PARCEL]
     assert fake.created or fake.patched
+
+
+@both_writes
+@pytest.mark.parametrize("season", [
+    "x/../urn:ngsi-ld:Device:d1/attrs?", "2026/..", "2026?x=1", "2026#a", "%2e%2e", '2026"|status=="active',
+    "2026:1", "2026\n", "", "x" * 33, ["2026"], {"a": 1}, None])
+@pytest.mark.asyncio
+async def test_plan_writes_refuse_other_seasons(dao, write, season):
+    d, fake = dao
+    with pytest.raises(HTTPException) as refused:
+        await write(d, PARCEL, season)
+    assert refused.value.status_code == 422
+    assert (fake.read, fake.created, fake.patched) == ([], [], [])
+
+
+@both_writes
+@pytest.mark.parametrize("season", ["2026", "2025-2026", "autumn_2026", 2026])
+@pytest.mark.asyncio
+async def test_plan_writes_accept_a_campaign_id(dao, write, season):
+    d, fake = dao
+    await write(d, PARCEL, season)
+    ids = [e["id"] for e in fake.created] or [eid for eid, _ in fake.patched]
+    assert f"urn:ngsi-ld:AgriCrop:acmefarm:p-1:{season}:0" in ids
