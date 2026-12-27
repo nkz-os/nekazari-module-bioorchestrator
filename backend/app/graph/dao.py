@@ -2855,6 +2855,11 @@ class GraphDAO:
                     status_code=502,
                     detail="Could not read active segment to demote; advance aborted",
                 ) from exc
+            # Checked before the first write: these ids go into an Orion path too.
+            if not all(_CROP_URN_RE.fullmatch(str(prior.get("id"))) for prior in rows):
+                logger.warning("advance_segment: malformed active segment id for parcel=%s season=%s",
+                               parcel_id, season)
+                raise HTTPException(status_code=502, detail="Active segment has an invalid id; advance aborted")
             for prior in rows:
                 if prior.get("id") == target_id:
                     continue
@@ -4250,6 +4255,7 @@ def _plan_parcel_urn(parcel_id: str) -> str:
 
 # The season is part of the segment id, which goes into an Orion path, and of a ``q`` filter.
 _SEASON_RE = re.compile(r"[A-Za-z0-9_-]{1,32}")
+_CROP_URN_RE = re.compile(r"urn:ngsi-ld:AgriCrop:[A-Za-z0-9._~:-]+")
 
 
 def _check_season(season: str | int) -> None:

@@ -360,3 +360,16 @@ async def test_plan_writes_accept_a_campaign_id(dao, write, season):
     await write(d, PARCEL, season)
     ids = [e["id"] for e in fake.created] or [eid for eid, _ in fake.patched]
     assert f"urn:ngsi-ld:AgriCrop:acmefarm:p-1:{season}:0" in ids
+
+
+@pytest.mark.parametrize("prior_id", [
+    "urn:ngsi-ld:AgriCrop:x/../urn:ngsi-ld:Device:d1/attrs?", "urn:ngsi-ld:Device:d1", "c-1", None])
+@pytest.mark.asyncio
+async def test_advance_stops_at_a_malformed_active_segment(dao, prior_id):
+    d, fake = dao
+    fake.entities = [{"id": "urn:ngsi-ld:AgriCrop:acmefarm:p-1:2026:1", "status": "active"},
+                     {"id": prior_id, "status": "active"}]
+    with pytest.raises(HTTPException) as refused:
+        await _advance(d, PARCEL)
+    assert refused.value.status_code == 502
+    assert fake.patched == []
