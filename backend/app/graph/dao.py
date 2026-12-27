@@ -2753,11 +2753,12 @@ class GraphDAO:
         import httpx
 
         from app.graph.crop_plan import build_segment_entity, sanity_warnings
-        parcel_id = _to_parcel_urn(parcel_id)
+        parcel_id = _plan_parcel_urn(parcel_id)
         client = OrionClient(tenant_id=tenant_id)
         ids, warnings = [], []
         warnings.extend(sanity_warnings(segments))
         try:
+            await _require_stored_parcel(client, parcel_id)
             for seq, seg in enumerate(segments):
                 entity = build_segment_entity(tenant_id, parcel_id, season, seq, seg)
                 try:
@@ -2829,11 +2830,12 @@ class GraphDAO:
         from fastapi import HTTPException
 
         from app.graph.crop_plan import segment_urn
-        parcel_id = _to_parcel_urn(parcel_id)
+        parcel_id = _plan_parcel_urn(parcel_id)
         target_id = segment_urn(tenant_id, parcel_id, season, int(seq))
         _date = {"type": "Property", "value": {"@type": "Date", "@value": planting_date}}
         client = OrionClient(tenant_id=tenant_id)
         try:
+            await _require_stored_parcel(client, parcel_id)
             # find currently-active segment to demote
             try:
                 rows = await client.query_entities(
@@ -4226,6 +4228,41 @@ def _resolve_relationship(entity: dict, rel_name: str) -> str | None:
     if isinstance(rel, str):
         return rel
     return None
+
+
+# A parcel id is interpolated into an Orion path and an NGSI-LD ``q`` filter: anything outside this
+# alphabet (``/ ? # " ;`` ...) could rewrite the request, so it is rejected before any I/O.
+PARCEL_URN_RE = re.compile(r"^urn:ngsi-ld:AgriParcel:[A-Za-z0-9._~:-]+$")
+
+
+def _plan_parcel_urn(parcel_id: str) -> str:
+    """The AgriParcel URN of a crop plan; 422 for any other id."""
+    from fastapi import HTTPException
+
+    urn = _to_parcel_urn(parcel_id) if isinstance(parcel_id, str) else None
+    # fullmatch: ``$`` alone would accept a trailing newline.
+    if not urn or not PARCEL_URN_RE.fullmatch(urn):
+        raise HTTPException(status_code=422, detail="invalid parcel id")
+    return urn
+
+
+async def _require_stored_parcel(client: OrionClient, parcel_urn: str) -> None:
+    """404 unless the stored entity is an AgriParcel; 502 when it cannot be read."""
+    import httpx
+    from fastapi import HTTPException
+
+    try:
+        entity = await client.get_entity(parcel_urn, options="keyValues")
+    except httpx.HTTPError as exc:
+        if isinstance(exc, httpx.HTTPStatusError) and exc.response.status_code == 404:
+            raise HTTPException(status_code=404, detail="Parcel not found") from exc
+        logger.warning("crop plan: parcel %s could not be read: %s", parcel_urn, exc)
+        raise HTTPException(status_code=502, detail="Orion-LD unreachable") from exc
+    types = entity.get("type") if isinstance(entity, dict) else None
+    types = types if isinstance(types, list) else [types]
+    # The broker may answer the short name, a prefixed one or the full IRI.
+    if not types or not all(isinstance(t, str) and re.split(r"[/#:]", t)[-1] == "AgriParcel" for t in types):
+        raise HTTPException(status_code=404, detail="Parcel not found")
 
 
 def _to_parcel_urn(parcel_id: str) -> str:

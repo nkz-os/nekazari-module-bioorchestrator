@@ -13,6 +13,9 @@ class _FakeOrion:
         self.entities = []
         self.fail_create_on_seq = None
         self.fail_query = None
+        self.parcel_type = "AgriParcel"
+        self.fail_read = None
+        self.read = []
         # What actually landed per entity, with Orion semantics: PATCH /attrs only
         # updates attributes the entity already has; POST /attrs appends or overwrites.
         self.state = {}
@@ -21,6 +24,11 @@ class _FakeOrion:
             seeded = next((e for e in self.entities if e.get("id") == eid), {})
             self.state[eid] = {k: v for k, v in seeded.items() if k != "id"}
         return self.state[eid]
+    async def get_entity(self, eid, options=None):
+        self.read.append(eid)
+        if self.fail_read is not None:
+            raise self.fail_read
+        return {"id": eid, "type": self.parcel_type}
     async def create_entity(self, e):
         if self.fail_create_on_seq is not None and e["seq"]["value"] == self.fail_create_on_seq:
             raise httpx.ConnectError("boom")
@@ -258,3 +266,74 @@ async def test_get_crop_plan_unwraps_typed_literal_dates(dao):
     assert seg["expectedTerminationDate"] == "2026-03-15"
     # Scalar attrs must pass through untouched (no str()-coercion of ints).
     assert seg["seq"] == 0
+
+
+PARCEL = "urn:ngsi-ld:AgriParcel:acmefarm:p-1"
+SEGMENTS = [{"crop": "Zea mays", "role": "main_crop"}]
+
+
+async def _create(d, parcel_id):
+    return await d.create_crop_plan(parcel_id, "2026", SEGMENTS, "acmefarm")
+
+
+async def _advance(d, parcel_id):
+    return await d.advance_segment(parcel_id, "2026", 0, "2026-04-15", "acmefarm")
+
+
+def _status_error(code):
+    request = httpx.Request("GET", "http://orion.test/ngsi-ld/v1/entities/x")
+    return httpx.HTTPStatusError("x", request=request, response=httpx.Response(code, request=request))
+
+
+both_writes = pytest.mark.parametrize("write", [_create, _advance])
+
+
+@both_writes
+@pytest.mark.parametrize("parcel_id", [
+    "urn:ngsi-ld:Device:acmefarm:d-1", "urn:ngsi-ld:AgriCrop:acmefarm:c-1", "urn:x", "",
+    f"{PARCEL}/../../subscriptions/s-1", f'{PARCEL}";status=="active', f"{PARCEL}\n", 7, None])
+@pytest.mark.asyncio
+async def test_plan_writes_refuse_other_ids(dao, write, parcel_id):
+    d, fake = dao
+    with pytest.raises(HTTPException) as refused:
+        await write(d, parcel_id)
+    assert refused.value.status_code == 422
+    assert (fake.read, fake.created, fake.patched) == ([], [], [])
+
+
+@both_writes
+@pytest.mark.parametrize("stored", ["Device", "nkz:Other", ["AgriParcel", "Device"], [], None])
+@pytest.mark.asyncio
+async def test_plan_writes_refuse_an_entity_that_is_not_a_parcel(dao, write, stored):
+    d, fake = dao
+    fake.parcel_type = stored
+    with pytest.raises(HTTPException) as refused:
+        await write(d, PARCEL)
+    assert refused.value.status_code == 404
+    assert (fake.created, fake.patched) == ([], [])
+
+
+@both_writes
+@pytest.mark.parametrize("failure, status", [
+    (_status_error(404), 404), (_status_error(500), 502), (httpx.ConnectError("down"), 502)])
+@pytest.mark.asyncio
+async def test_plan_writes_stop_when_the_parcel_is_not_read(dao, write, failure, status):
+    d, fake = dao
+    fake.fail_read = failure
+    with pytest.raises(HTTPException) as refused:
+        await write(d, PARCEL)
+    assert refused.value.status_code == status
+    assert (fake.created, fake.patched) == ([], [])
+
+
+@both_writes
+@pytest.mark.parametrize("stored", [
+    "AgriParcel", ["AgriParcel"], "sdm:AgriParcel", "https://smartdatamodels.org/dataModel.Agrifood/AgriParcel"])
+@pytest.mark.parametrize("parcel_id", [PARCEL, "acmefarm:p-1", "AgriParcel:acmefarm:p-1"])
+@pytest.mark.asyncio
+async def test_plan_writes_accept_a_parcel(dao, write, stored, parcel_id):
+    d, fake = dao
+    fake.parcel_type = stored
+    await write(d, parcel_id)
+    assert fake.read == [PARCEL]
+    assert fake.created or fake.patched
