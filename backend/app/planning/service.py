@@ -6,7 +6,6 @@ import calendar
 import functools
 import logging
 import os
-import re
 from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 
@@ -15,7 +14,7 @@ import yaml
 from app.common.attribution import attach_attributions, rows_source_ids
 from app.core.knowledge import KnowledgeSource
 from app.graph.balance_dao import BalanceDao
-from app.graph.dao import _to_parcel_urn
+from app.graph.dao import PARCEL_URN_RE, _to_parcel_urn
 from app.graph.recommend import sowing_info
 from app.planning.aquacrop_provider import PROVIDER_ID as AQUACROP_ID
 from app.planning.aquacrop_provider import aquacrop_gate, map_result, poll_in_scope
@@ -125,11 +124,6 @@ class UnknownCrop(ValueError):
 
 class InvalidParcelId(ValueError):
     pass
-
-
-# A parcel id is interpolated into an Orion path and an NGSI-LD ``q`` filter: anything outside this
-# alphabet (``/ ? # " ;`` ...) could rewrite the request, so it is rejected before any I/O.
-PARCEL_URN_RE = re.compile(r"^urn:ngsi-ld:AgriParcel:[A-Za-z0-9._~:-]+$")
 
 
 def parcel_urn(raw: str) -> str:
